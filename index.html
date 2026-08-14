@@ -1,0 +1,483 @@
+﻿<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pollin — Live Poll Creator</title>
+  <meta name="description" content="Create instant polls, collect votes, and watch live animated results. No login required." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg:#0a0b0f;--surface:#13151d;--surface2:#1c1f2e;--border:rgba(255,255,255,0.08);
+      --text:#f0f2ff;--text-muted:#7b80a0;--accent:#7c6ffa;--accent-glow:rgba(124,111,250,0.35);
+      --c1:#7c6ffa;--c2:#00d4aa;--c3:#ff7b54;--c4:#f050c8;
+      --radius:16px;--radius-sm:10px;--shadow:0 8px 32px rgba(0,0,0,0.45);--trans:0.25s ease;
+    }
+    [data-theme="light"] {
+      --bg:#f4f6ff;--surface:#ffffff;--surface2:#eef0fb;--border:rgba(0,0,0,0.08);
+      --text:#0d0f1a;--text-muted:#6b70a0;--shadow:0 8px 32px rgba(0,0,0,0.12);
+    }
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100dvh;transition:background var(--trans),color var(--trans);overflow-x:hidden}
+    body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 80% 60% at 20% -10%,rgba(124,111,250,0.18) 0%,transparent 60%),radial-gradient(ellipse 60% 50% at 80% 110%,rgba(0,212,170,0.12) 0%,transparent 60%);pointer-events:none;z-index:0}
+    #app{position:relative;z-index:1;max-width:680px;margin:0 auto;padding:24px 16px 80px}
+    header{display:flex;align-items:center;justify-content:space-between;margin-bottom:36px}
+    .logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.4rem;letter-spacing:-0.5px;text-decoration:none;color:var(--text);cursor:pointer}
+    .logo-icon{width:38px;height:38px;background:linear-gradient(135deg,var(--c1),var(--c4));border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.2rem}
+    .header-actions{display:flex;align-items:center;gap:10px}
+    .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:none;border-radius:var(--radius-sm);cursor:pointer;font-family:inherit;font-weight:600;font-size:0.9rem;padding:10px 18px;transition:all var(--trans);white-space:nowrap}
+    .btn-primary{background:linear-gradient(135deg,var(--c1),#9b6dff);color:#fff;box-shadow:0 4px 20px var(--accent-glow)}
+    .btn-primary:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 8px 28px var(--accent-glow)}
+    .btn-primary:active:not(:disabled){transform:translateY(0)}
+    .btn-primary:disabled{opacity:0.4;cursor:not-allowed}
+    .btn-ghost{background:var(--surface2);color:var(--text-muted);border:1px solid var(--border)}
+    .btn-ghost:hover{background:var(--border);color:var(--text)}
+    .btn-icon{width:40px;height:40px;padding:0;border-radius:var(--radius-sm);background:var(--surface2);color:var(--text-muted);border:1px solid var(--border);font-size:1.1rem}
+    .btn-icon:hover{color:var(--text);background:var(--border)}
+    .btn-lg{padding:14px 28px;font-size:1rem;border-radius:var(--radius);width:100%}
+    .btn-danger{background:rgba(255,100,100,0.12);color:#ff6464;border:1px solid rgba(255,100,100,0.2)}
+    .btn-danger:hover{background:rgba(255,100,100,0.22)}
+    .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:28px;box-shadow:var(--shadow);backdrop-filter:blur(12px);transition:background var(--trans),border-color var(--trans)}
+    .input-group{margin-bottom:20px}
+    .input-label{display:block;font-size:0.78rem;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:8px}
+    .input{width:100%;background:var(--surface2);border:1.5px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-family:inherit;font-size:1rem;padding:12px 16px;transition:all var(--trans);outline:none}
+    .input::placeholder{color:var(--text-muted)}
+    .input:focus{border-color:var(--c1);box-shadow:0 0 0 3px rgba(124,111,250,0.2)}
+    .input.error{border-color:#ff6464;box-shadow:0 0 0 3px rgba(255,100,100,0.2)}
+    .error-msg{color:#ff6464;font-size:0.8rem;margin-top:6px;display:none}
+    .error-msg.visible{display:block}
+    .option-row{display:flex;align-items:center;gap:10px;margin-bottom:10px;animation:slideIn 0.25s ease}
+    @keyframes slideIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
+    .option-dot{width:12px;height:12px;border-radius:50%;flex-shrink:0}
+    .remove-btn{width:36px;height:36px;background:none;border:none;color:var(--text-muted);cursor:pointer;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;transition:all var(--trans);flex-shrink:0}
+    .remove-btn:hover{color:#ff6464;background:rgba(255,100,100,0.1)}
+    .remove-btn:disabled{opacity:0.2;cursor:not-allowed}
+    #view-create .card-title{font-size:1.4rem;font-weight:800;margin-bottom:4px}
+    #view-create .card-subtitle{color:var(--text-muted);font-size:0.9rem;margin-bottom:28px}
+    .options-label{font-size:0.78rem;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:12px}
+    .add-option-btn{display:flex;align-items:center;gap:8px;background:none;border:1.5px dashed var(--border);border-radius:var(--radius-sm);color:var(--text-muted);font-family:inherit;font-size:0.9rem;font-weight:500;padding:10px 16px;cursor:pointer;width:100%;margin-top:4px;transition:all var(--trans)}
+    .add-option-btn:hover:not(:disabled){border-color:var(--c1);color:var(--c1);background:rgba(124,111,250,0.06)}
+    .add-option-btn:disabled{opacity:0.3;cursor:not-allowed}
+    .vote-question{font-size:1.6rem;font-weight:800;line-height:1.2;margin-bottom:8px;letter-spacing:-0.5px}
+    .vote-meta{color:var(--text-muted);font-size:0.85rem;margin-bottom:28px}
+    .vote-option{display:flex;align-items:center;gap:14px;background:var(--surface2);border:2px solid var(--border);border-radius:var(--radius);padding:16px 20px;margin-bottom:12px;cursor:pointer;transition:all var(--trans);user-select:none}
+    .vote-option:hover{border-color:var(--opt-color);background:color-mix(in srgb,var(--opt-color) 8%,var(--surface2));transform:translateX(4px)}
+    .vote-option.selected{border-color:var(--opt-color);background:color-mix(in srgb,var(--opt-color) 12%,var(--surface2))}
+    .vote-radio{width:22px;height:22px;border:2px solid var(--border);border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all var(--trans)}
+    .vote-option.selected .vote-radio{border-color:var(--opt-color);background:var(--opt-color)}
+    .vote-radio-inner{width:8px;height:8px;background:#fff;border-radius:50%;opacity:0;transform:scale(0);transition:all var(--trans)}
+    .vote-option.selected .vote-radio-inner{opacity:1;transform:scale(1)}
+    .vote-option-text{font-weight:500;font-size:1rem}
+    .results-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:28px;flex-wrap:wrap}
+    .results-question{font-size:1.5rem;font-weight:800;line-height:1.2;letter-spacing:-0.5px}
+    .total-votes-badge{background:var(--surface2);border:1px solid var(--border);border-radius:999px;padding:6px 14px;font-size:0.85rem;font-weight:600;color:var(--text-muted);white-space:nowrap;flex-shrink:0}
+    .result-item{margin-bottom:18px}
+    .result-meta{display:flex;align-items:center;justify-content:space-between;margin-bottom:7px;gap:8px}
+    .result-label{display:flex;align-items:center;gap:8px;font-weight:500;font-size:0.95rem;min-width:0}
+    .result-label-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .winner-badge{background:linear-gradient(135deg,#ffd700,#ffaa00);color:#1a1200;font-size:0.65rem;font-weight:800;padding:2px 8px;border-radius:999px;letter-spacing:0.05em;flex-shrink:0}
+    .result-stats{font-size:0.85rem;font-weight:600;color:var(--text-muted);white-space:nowrap;flex-shrink:0}
+    .bar-track{height:12px;background:var(--surface2);border-radius:999px;overflow:hidden}
+    .bar-fill{height:100%;border-radius:999px;width:0%;transition:width 0.8s cubic-bezier(0.34,1.56,0.64,1)}
+    .bar-fill.winner{box-shadow:0 0 12px var(--opt-color)}
+    .activity-feed{margin-top:28px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:16px 20px;max-height:140px;overflow-y:auto}
+    .activity-title{font-size:0.78rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--text-muted);margin-bottom:10px}
+    .activity-item{display:flex;align-items:center;gap:8px;font-size:0.83rem;color:var(--text-muted);padding:3px 0;animation:fadeIn 0.4s ease}
+    @keyframes fadeIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
+    .activity-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+    .results-actions{display:flex;gap:10px;margin-top:24px;flex-wrap:wrap}
+    .results-actions .btn{flex:1;min-width:130px}
+    .share-banner{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px 16px;display:flex;align-items:center;gap:10px;margin-top:20px;font-size:0.85rem}
+    .share-url{flex:1;color:var(--c2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:'Courier New',monospace}
+    #poll-history{margin-top:32px}
+    .history-title{font-size:0.78rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--text-muted);margin-bottom:12px}
+    .history-item{display:flex;align-items:center;justify-content:space-between;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px 16px;margin-bottom:8px;cursor:pointer;transition:all var(--trans)}
+    .history-item:hover{border-color:var(--c1)}
+    .history-q{font-weight:500;font-size:0.9rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+    .history-votes{font-size:0.8rem;color:var(--text-muted);flex-shrink:0;margin-left:12px}
+    .closed-tag{background:rgba(255,100,100,0.15);color:#ff8888;border-radius:999px;padding:2px 10px;font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;flex-shrink:0;margin-left:8px}
+    .live-tag{background:rgba(0,212,170,0.15);color:var(--c2);border-radius:999px;padding:2px 10px;font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;flex-shrink:0;display:inline-flex;align-items:center;gap:4px}
+    .live-tag::before{content:'';width:5px;height:5px;background:var(--c2);border-radius:50%;animation:pulse-dot 1.4s ease-in-out infinite}
+    @keyframes pulse-dot{0%,100%{opacity:1;transform:scale(1)}50%{opacity:0.5;transform:scale(1.4)}}
+    #confetti-container{position:fixed;top:0;left:0;right:0;height:0;pointer-events:none;z-index:9999;overflow:visible}
+    .confetti-piece{position:absolute;top:-10px;border-radius:2px;animation:confetti-fall linear forwards}
+    @keyframes confetti-fall{0%{transform:translateY(0) rotate(0deg) scale(1);opacity:1}100%{transform:translateY(110vh) rotate(720deg) scale(0.4);opacity:0}}
+    .voted-banner{display:flex;align-items:center;gap:8px;background:rgba(0,212,170,0.1);border:1px solid rgba(0,212,170,0.25);border-radius:var(--radius-sm);padding:10px 14px;font-size:0.85rem;font-weight:500;color:var(--c2);margin-bottom:24px}
+    .velocity-stat{display:flex;align-items:center;gap:6px;font-size:0.82rem;color:var(--text-muted);margin-top:10px}
+    .velocity-stat span{color:var(--c2);font-weight:600}
+    .view{display:none}
+    .view.active{display:block;animation:viewIn 0.35s ease}
+    @keyframes viewIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+    ::-webkit-scrollbar{width:6px}
+    ::-webkit-scrollbar-track{background:transparent}
+    ::-webkit-scrollbar-thumb{background:var(--border);border-radius:99px}
+    @media(max-width:480px){#app{padding:16px 12px 80px}.card{padding:20px 16px}.vote-question,.results-question{font-size:1.25rem}.results-actions{flex-direction:column}}
+  </style>
+</head>
+<body>
+  <div id="confetti-container"></div>
+  <div id="app">
+    <header>
+      <div class="logo" onclick="goHome()" role="button" tabindex="0" aria-label="Pollin home">
+        <div class="logo-icon">📊</div>
+        Pollin
+      </div>
+      <div class="header-actions">
+        <button class="btn-icon btn" onclick="toggleTheme()" id="theme-btn" title="Toggle theme" aria-label="Toggle light/dark theme">🌙</button>
+        <button class="btn btn-ghost" onclick="showCreate()" id="new-poll-btn" style="display:none">+ New Poll</button>
+      </div>
+    </header>
+
+    <div id="view-create" class="view active">
+      <div class="card">
+        <div class="card-title">Create a Poll</div>
+        <div class="card-subtitle">Ask a question and let the votes roll in 🚀</div>
+        <div class="input-group">
+          <label class="input-label" for="poll-question">Your Question</label>
+          <input type="text" id="poll-question" class="input" placeholder="e.g. What should we have for lunch?" maxlength="200" autocomplete="off" />
+          <div class="error-msg" id="question-error">Please enter a question.</div>
+        </div>
+        <div class="options-label">Answer Options</div>
+        <div id="options-container"></div>
+        <button class="add-option-btn" id="add-option-btn" onclick="addOption()"><span>＋</span> Add option</button>
+        <button class="btn btn-primary btn-lg" onclick="createPoll()" style="margin-top:24px" id="create-btn">🚀 Create Poll</button>
+      </div>
+      <div id="poll-history" style="display:none">
+        <div class="history-title">Your polls this session</div>
+        <div id="history-list"></div>
+      </div>
+    </div>
+
+    <div id="view-vote" class="view">
+      <div class="card">
+        <div class="vote-question" id="vote-question"></div>
+        <div class="vote-meta" id="vote-meta"></div>
+        <div id="vote-options"></div>
+        <button class="btn btn-primary btn-lg" onclick="submitVote()" id="vote-btn" disabled>Submit Vote</button>
+      </div>
+    </div>
+
+    <div id="view-results" class="view">
+      <div class="card">
+        <div class="results-header">
+          <div><div class="results-question" id="results-question"></div></div>
+          <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
+            <span class="live-tag" id="live-tag">LIVE</span>
+            <div class="total-votes-badge" id="total-votes-badge">0 votes</div>
+          </div>
+        </div>
+        <div id="results-voted-banner" class="voted-banner" style="display:none">✅ Your vote has been counted!</div>
+        <div id="results-bars"></div>
+        <div class="velocity-stat" id="velocity-stat"></div>
+        <div class="share-banner" id="share-banner" style="display:none">
+          <span>🔗</span>
+          <span class="share-url" id="share-url"></span>
+          <button class="btn btn-ghost" id="copy-btn" onclick="copyShareLink()" style="padding:6px 12px;font-size:0.8rem;">Copy</button>
+        </div>
+        <div class="results-actions" id="results-actions">
+          <button class="btn btn-ghost" onclick="simulateVote()" id="sim-btn">🤖 Simulate Vote</button>
+          <button class="btn btn-ghost btn-danger" onclick="toggleClose()" id="close-btn">🔒 Close Poll</button>
+          <button class="btn btn-primary" onclick="showCreate()">＋ New Poll</button>
+        </div>
+        <div class="activity-feed" id="activity-feed">
+          <div class="activity-title">Live Activity</div>
+          <div id="activity-list"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const COLORS=['#7c6ffa','#00d4aa','#ff7b54','#f050c8'];
+    const NAMES=['Alex','Sam','Jordan','Taylor','Morgan','Riley','Casey','Drew','Quinn','Blake'];
+    let state={polls:[],current:null,selectedOption:null,hasVoted:false,simInterval:null,recentVelocity:0,activityLog:[],shareUrl:''};
+    const optionInputs=[];
+
+    window.addEventListener('DOMContentLoaded',()=>{
+      addOption();addOption();addOption();
+    });
+
+    function toggleTheme(){
+      const h=document.documentElement;
+      const isDark=h.dataset.theme==='dark';
+      h.dataset.theme=isDark?'light':'dark';
+      document.getElementById('theme-btn').textContent=isDark?'☀️':'🌙';
+    }
+
+    function showView(id){
+      document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      document.getElementById('new-poll-btn').style.display=id==='view-create'?'none':'';
+    }
+
+    function showCreate(){clearSimInterval();renderHistory();showView('view-create')}
+    function goHome(){showCreate()}
+
+    function addOption(){
+      const container=document.getElementById('options-container');
+      if(optionInputs.length>=4)return;
+      const idx=optionInputs.length;
+      const color=COLORS[idx];
+      const id='opt-input-'+idx;
+      const row=document.createElement('div');
+      row.className='option-row';
+      row.id='opt-row-'+idx;
+      row.innerHTML='<div class="option-dot" style="background:'+color+'"></div><input type="text" class="input" id="'+id+'" placeholder="Option '+(idx+1)+'" maxlength="120" autocomplete="off" /><button class="remove-btn" onclick="removeOption('+idx+')" title="Remove option" '+(optionInputs.length<2?'disabled':'')+'>✕</button>';
+      container.appendChild(row);
+      optionInputs.push({id,color});
+      updateAddBtn();updateRemoveBtns();
+    }
+
+    function removeOption(idx){
+      if(optionInputs.length<=3)return;
+      const vals=optionInputs.map((o,i)=>({val:document.getElementById(o.id)?.value||'',color:COLORS[i]}));
+      vals.splice(idx,1);
+      const container=document.getElementById('options-container');
+      container.innerHTML='';
+      optionInputs.length=0;
+      vals.forEach((v,i)=>{
+        const color=COLORS[i];
+        const id='opt-input-'+i;
+        const row=document.createElement('div');
+        row.className='option-row';
+        row.id='opt-row-'+i;
+        row.innerHTML='<div class="option-dot" style="background:'+color+'"></div><input type="text" class="input" id="'+id+'" placeholder="Option '+(i+1)+'" maxlength="120" autocomplete="off" value="'+escHtml(v.val)+'" /><button class="remove-btn" onclick="removeOption('+i+')" title="Remove option">✕</button>';
+        container.appendChild(row);
+        optionInputs.push({id,color});
+      });
+      updateAddBtn();updateRemoveBtns();
+    }
+
+    function updateAddBtn(){
+      const btn=document.getElementById('add-option-btn');
+      btn.disabled=optionInputs.length>=4;
+      btn.style.display=optionInputs.length>=4?'none':'';
+    }
+
+    function updateRemoveBtns(){
+      optionInputs.forEach((_,i)=>{
+        const btn=document.querySelector('#opt-row-'+i+' .remove-btn');
+        if(btn)btn.disabled=optionInputs.length<=3;
+      });
+    }
+
+    function createPoll(){
+      const qEl=document.getElementById('poll-question');
+      const q=qEl.value.trim();
+      const errEl=document.getElementById('question-error');
+      if(!q){qEl.classList.add('error');errEl.classList.add('visible');qEl.focus();return}
+      qEl.classList.remove('error');errEl.classList.remove('visible');
+      const options=optionInputs.map((o,i)=>{
+        const val=(document.getElementById(o.id)?.value||'').trim()||'Option '+(i+1);
+        return{id:'opt'+i,text:val,votes:0,color:o.color};
+      });
+      const poll={id:Date.now().toString(36),question:q,options,totalVotes:0,createdAt:new Date(),isClosed:false};
+      state.current=poll;state.polls.unshift(poll);
+      state.selectedOption=null;state.hasVoted=false;state.activityLog=[];
+      clearSimInterval();qEl.value='';
+      showVote();
+    }
+
+    function showVote(){
+      const poll=state.current;
+      document.getElementById('vote-question').textContent=poll.question;
+      document.getElementById('vote-meta').textContent='Created just now · '+poll.options.length+' options';
+      const container=document.getElementById('vote-options');
+      container.innerHTML='';
+      poll.options.forEach(opt=>{
+        const div=document.createElement('div');
+        div.className='vote-option';
+        div.id='vopt-'+opt.id;
+        div.style.setProperty('--opt-color',opt.color);
+        div.setAttribute('role','radio');
+        div.setAttribute('tabindex','0');
+        div.setAttribute('aria-label',opt.text);
+        div.innerHTML='<div class="vote-radio"><div class="vote-radio-inner"></div></div><span class="vote-option-text">'+escHtml(opt.text)+'</span>';
+        div.onclick=()=>selectOption(opt.id);
+        div.onkeydown=(e)=>{if(e.key==='Enter'||e.key===' ')selectOption(opt.id)};
+        container.appendChild(div);
+      });
+      document.getElementById('vote-btn').disabled=true;
+      showView('view-vote');
+    }
+
+    function selectOption(optId){
+      if(state.hasVoted)return;
+      state.selectedOption=optId;
+      document.querySelectorAll('.vote-option').forEach(el=>el.classList.remove('selected'));
+      document.getElementById('vopt-'+optId)?.classList.add('selected');
+      document.getElementById('vote-btn').disabled=false;
+    }
+
+    function submitVote(){
+      if(!state.selectedOption||state.hasVoted)return;
+      const poll=state.current;
+      const opt=poll.options.find(o=>o.id===state.selectedOption);
+      if(!opt)return;
+      opt.votes++;poll.totalVotes++;state.hasVoted=true;
+      launchConfetti();
+      addActivity(opt.text,opt.color,'You');
+      showResults(true);
+      startSimInterval();
+    }
+
+    function showResults(showVotedBanner){
+      const poll=state.current;
+      document.getElementById('results-question').textContent=poll.question;
+      document.getElementById('results-voted-banner').style.display=showVotedBanner?'':'none';
+      updateResults();updateShareBanner();updateCloseBtn();
+      showView('view-results');
+      setTimeout(()=>animateBars(),80);
+    }
+
+    function updateResults(){
+      const poll=state.current;
+      const total=poll.totalVotes;
+      const winner=poll.options.reduce((a,b)=>b.votes>a.votes?b:a,poll.options[0]);
+      document.getElementById('total-votes-badge').textContent=total+' vote'+(total!==1?'s':'');
+      document.getElementById('live-tag').style.display=poll.isClosed?'none':'';
+      const container=document.getElementById('results-bars');
+      container.innerHTML='';
+      poll.options.forEach(opt=>{
+        const pct=total>0?Math.round((opt.votes/total)*100):0;
+        const isWinner=opt.id===winner.id&&total>0&&winner.votes>0;
+        const item=document.createElement('div');
+        item.className='result-item';
+        item.innerHTML='<div class="result-meta"><div class="result-label"><div class="option-dot" style="background:'+opt.color+'"></div><span class="result-label-text">'+escHtml(opt.text)+'</span>'+(isWinner?'<span class="winner-badge">🏆 LEADING</span>':'')+'</div><div class="result-stats">'+opt.votes+' vote'+(opt.votes!==1?'s':'')+' · <strong>'+pct+'%</strong></div></div><div class="bar-track"><div class="bar-fill'+(isWinner?' winner':'')+'" id="bar-'+opt.id+'" style="background:linear-gradient(90deg,'+opt.color+','+lighten(opt.color)+');--opt-color:'+opt.color+';width:0%" data-target="'+pct+'"></div></div>';
+        container.appendChild(item);
+      });
+      const velEl=document.getElementById('velocity-stat');
+      velEl.innerHTML=state.recentVelocity>0?'📈 Vote velocity: <span>'+state.recentVelocity+' votes/min</span>':'';
+    }
+
+    function animateBars(){
+      document.querySelectorAll('.bar-fill').forEach(bar=>{
+        const target=bar.dataset.target||0;
+        requestAnimationFrame(()=>{bar.style.width=target+'%'});
+      });
+    }
+
+    function updateShareBanner(){
+      const poll=state.current;
+      const url='https://pollin.app/p/'+poll.id;
+      document.getElementById('share-url').textContent=url;
+      document.getElementById('share-banner').style.display='';
+      state.shareUrl=url;
+    }
+
+    function copyShareLink(){
+      const btn=document.getElementById('copy-btn');
+      navigator.clipboard.writeText(state.shareUrl||'').catch(()=>{}).finally(()=>{
+        btn.textContent='✓ Copied!';
+        setTimeout(()=>{btn.textContent='Copy'},2000);
+      });
+    }
+
+    function toggleClose(){
+      const poll=state.current;
+      poll.isClosed=!poll.isClosed;
+      updateCloseBtn();
+      if(poll.isClosed){clearSimInterval();document.getElementById('sim-btn').disabled=true}
+      else{document.getElementById('sim-btn').disabled=false;startSimInterval()}
+      updateResults();animateBars();
+    }
+
+    function updateCloseBtn(){
+      const poll=state.current;
+      const btn=document.getElementById('close-btn');
+      if(poll.isClosed){btn.textContent='🔓 Reopen Poll';btn.classList.remove('btn-danger');btn.classList.add('btn-ghost')}
+      else{btn.textContent='🔒 Close Poll';btn.classList.add('btn-danger');btn.classList.remove('btn-ghost')}
+    }
+
+    function simulateVote(){if(!state.current||state.current.isClosed)return;castFakeVote()}
+
+    function castFakeVote(){
+      const poll=state.current;
+      if(!poll||poll.isClosed)return;
+      const weights=poll.options.map(o=>o.votes+1);
+      const totalW=weights.reduce((a,b)=>a+b,0);
+      let rand=Math.random()*totalW;
+      let chosen=poll.options[poll.options.length-1];
+      for(let i=0;i<poll.options.length;i++){rand-=weights[i];if(rand<=0){chosen=poll.options[i];break}}
+      chosen.votes++;poll.totalVotes++;
+      state.recentVelocity=Math.floor(Math.random()*12)+3;
+      const name=NAMES[Math.floor(Math.random()*NAMES.length)];
+      addActivity(chosen.text,chosen.color,name);
+      updateResults();
+      setTimeout(()=>animateBars(),40);
+    }
+
+    function startSimInterval(){
+      clearSimInterval();
+      state.simInterval=setInterval(()=>{
+        if(!state.current||state.current.isClosed)return;
+        setTimeout(()=>castFakeVote(),Math.random()*1000+200);
+      },5500);
+    }
+
+    function clearSimInterval(){if(state.simInterval){clearInterval(state.simInterval);state.simInterval=null}}
+
+    function addActivity(optText,color,name){
+      state.activityLog.unshift({name,optText,color,ts:new Date()});
+      if(state.activityLog.length>20)state.activityLog.pop();
+      renderActivity();
+    }
+
+    function renderActivity(){
+      const list=document.getElementById('activity-list');
+      list.innerHTML='';
+      state.activityLog.slice(0,8).forEach(item=>{
+        const div=document.createElement('div');
+        div.className='activity-item';
+        div.innerHTML='<div class="activity-dot" style="background:'+item.color+'"></div><span><strong>'+escHtml(item.name)+'</strong> voted for <em>"'+escHtml(item.optText)+'"</em></span><span style="margin-left:auto;font-size:0.75rem">'+getTimeAgo(item.ts)+'</span>';
+        list.appendChild(div);
+      });
+    }
+
+    function getTimeAgo(date){
+      const s=Math.round((Date.now()-date.getTime())/1000);
+      if(s<5)return'just now';if(s<60)return s+'s ago';return Math.round(s/60)+'m ago';
+    }
+
+    function renderHistory(){
+      const container=document.getElementById('poll-history');
+      const list=document.getElementById('history-list');
+      if(state.polls.length===0){container.style.display='none';return}
+      container.style.display='';list.innerHTML='';
+      state.polls.forEach(poll=>{
+        const item=document.createElement('div');
+        item.className='history-item';
+        item.innerHTML='<span class="history-q">'+escHtml(poll.question)+'</span>'+(poll.isClosed?'<span class="closed-tag">Closed</span>':'<span class="live-tag" style="margin-left:8px">LIVE</span>')+'<span class="history-votes">'+poll.totalVotes+' votes</span>';
+        item.onclick=()=>{state.current=poll;state.hasVoted=false;state.activityLog=[];state.selectedOption=null;showResults(false);if(!poll.isClosed)startSimInterval()};
+        list.appendChild(item);
+      });
+    }
+
+    function launchConfetti(){
+      const container=document.getElementById('confetti-container');
+      const colors=['#7c6ffa','#00d4aa','#ff7b54','#f050c8','#ffd700','#ffffff'];
+      for(let i=0;i<80;i++){
+        const piece=document.createElement('div');
+        piece.className='confetti-piece';
+        const color=colors[Math.floor(Math.random()*colors.length)];
+        const x=Math.random()*100;
+        const dur=Math.random()*2+1.5;
+        const delay=Math.random()*0.8;
+        const size=Math.random()*8+6;
+        piece.style.cssText='left:'+x+'%;background:'+color+';width:'+size+'px;height:'+size+'px;animation-duration:'+dur+'s;animation-delay:'+delay+'s;border-radius:'+(Math.random()>0.5?'50%':'2px')+';';
+        container.appendChild(piece);
+        setTimeout(()=>piece.remove(),(dur+delay)*1000+200);
+      }
+    }
+
+    function escHtml(str){return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+
+    function lighten(hex){
+      const r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);
+      return'rgb('+Math.min(255,r+80)+','+Math.min(255,g+80)+','+Math.min(255,b+80)+')';
+    }
+  </script>
+</body>
+</html>
